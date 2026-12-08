@@ -45,10 +45,28 @@ function ProductsPage() {
     queryFn: async () => {
       const { data, error } = await supabase.from("products").select("*").order("sort_order").order("created_at", { ascending: false });
       if (error) throw error;
-      return Promise.all((data ?? []).map(async (product) => {
-        if (/^https?:\/\//i.test(product.image_url)) return { ...product, displayImage: product.image_url };
-        const { data: signed } = await supabase.storage.from("product-images").createSignedUrl(product.image_url, 60 * 60);
-        return { ...product, displayImage: signed?.signedUrl ?? "" };
+      const rows = data ?? [];
+      const localPaths = [...new Set(rows
+        .map((product) => product.image_url)
+        .filter((path): path is string => Boolean(path) && !/^https?:\\/\\//i.test(path)))];
+
+      // Sign all private-bucket images in one Storage request; React Query caches the result for five minutes.
+      const signedByPath = new Map<string, string>();
+      if (localPaths.length > 0) {
+        const { data: signedImages, error: signingError } = await supabase.storage
+          .from("product-images")
+          .createSignedUrls(localPaths, 60 * 60);
+        if (signingError) throw signingError;
+        for (const image of signedImages ?? []) {
+          if (image.path && image.signedUrl) signedByPath.set(image.path, image.signedUrl);
+        }
+      }
+
+      return rows.map((product) => ({
+        ...product,
+        displayImage: /^https?:\\/\\//i.test(product.image_url)
+          ? product.image_url
+          : signedByPath.get(product.image_url) ?? "",
       }));
     },
   });
