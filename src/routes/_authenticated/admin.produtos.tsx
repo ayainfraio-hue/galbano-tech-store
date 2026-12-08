@@ -48,7 +48,7 @@ function ProductsPage() {
       const rows = data ?? [];
       const localPaths = [...new Set(rows
         .map((product) => product.image_url)
-        .filter((path): path is string => Boolean(path) && !/^https?:\\/\\//i.test(path)))];
+        .filter((path): path is string => Boolean(path) && !/^https?:\/\//i.test(path)))];
 
       // Sign all private-bucket images in one Storage request; React Query caches the result for five minutes.
       const signedByPath = new Map<string, string>();
@@ -64,7 +64,7 @@ function ProductsPage() {
 
       return rows.map((product) => ({
         ...product,
-        displayImage: /^https?:\\/\\//i.test(product.image_url)
+        displayImage: /^https?:\/\//i.test(product.image_url)
           ? product.image_url
           : signedByPath.get(product.image_url) ?? "",
       }));
