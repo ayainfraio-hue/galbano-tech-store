@@ -7,7 +7,7 @@ export { mapProductRow, type ProductRow } from "./product-mapper";
 export const productsQueryOptions = queryOptions({
   queryKey: ["store-products"],
   queryFn: () => listStoreProducts(),
-  staleTime: 60_000,
+  staleTime: 1000 * 60 * 5,
 });
 
 /** Lista de produtos ativos da loja (já carregada pelo loader da raiz). */
