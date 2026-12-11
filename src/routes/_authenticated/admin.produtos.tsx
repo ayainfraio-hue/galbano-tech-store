@@ -46,27 +46,13 @@ function ProductsPage() {
       const { data, error } = await supabase.from("products").select("*").order("sort_order").order("created_at", { ascending: false });
       if (error) throw error;
       const rows = data ?? [];
-      const localPaths = [...new Set(rows
-        .map((product) => product.image_url)
-        .filter((path): path is string => Boolean(path) && !/^https?:\/\//i.test(path)))];
 
-      // Sign all private-bucket images in one Storage request; React Query caches the result for five minutes.
-      const signedByPath = new Map<string, string>();
-      if (localPaths.length > 0) {
-        const { data: signedImages, error: signingError } = await supabase.storage
-          .from("product-images")
-          .createSignedUrls(localPaths, 60 * 60);
-        if (signingError) throw signingError;
-        for (const image of signedImages ?? []) {
-          if (image.path && image.signedUrl) signedByPath.set(image.path, image.signedUrl);
-        }
-      }
-
+      // getPublicUrl only constructs the URL locally; it does not call Storage.
       return rows.map((product) => ({
         ...product,
         displayImage: /^https?:\/\//i.test(product.image_url)
           ? product.image_url
-          : signedByPath.get(product.image_url) ?? "",
+          : supabase.storage.from("product-images").getPublicUrl(product.image_url).data.publicUrl,
       }));
     },
   });
@@ -300,14 +286,11 @@ function ProductForm({ product, onClose }: { product: ProductRow | "new" | null;
     let cancelled = false;
     async function loadPreviews() {
       const localPaths = [...new Set(form.gallery_urls.filter((path) => !/^https?:\/\//i.test(path)))];
-      const { data, error } = localPaths.length > 0
-        ? await supabase.storage.from("product-images").createSignedUrls(localPaths, 60 * 60)
-        : { data: [], error: null };
-      if (error) console.error("product preview signing failed:", error.message);
-      const signed = new Map((data ?? []).filter((item) => item.signedUrl).map((item) => [item.path, item.signedUrl]));
       const entries = form.gallery_urls.map((path) => [
         path,
-        /^https?:\/\//i.test(path) ? path : signed.get(path) ?? "",
+        /^https?:\/\//i.test(path)
+          ? path
+          : supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl,
       ] as const);
       if (!cancelled) setImagePreviews(Object.fromEntries(entries));
     }
