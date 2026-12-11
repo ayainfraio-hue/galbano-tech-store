@@ -5,13 +5,15 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { mapProductRow } from "./product-mapper";
 
-const SIGNED_URL_TTL_SECONDS = 60 * 60;
-const SIGNED_URL_REUSE_MS = 50 * 60 * 1000;
-
-// Product photos are public storefront content, but the Storage bucket stays private.
-// Reuse the same short-lived signed URL in warm server instances instead of minting
-// a new token on every SSR request. Nothing is persisted in the database.
-const signedProductImageCache = new Map<string, { url: string; expiresAt: number }>();
+// Product images are public storefront assets. Keep only the permanent Storage
+// path in the database and derive the public URL locally (no signing request/cache).
+function resolveProductImageUrl(
+  client: ReturnType<typeof createStoreProductsClient>,
+  reference: string,
+): string {
+  if (!reference || /^https?:\/\//i.test(reference)) return reference;
+  return client.storage.from("product-images").getPublicUrl(reference).data.publicUrl;
+}
 
 function createStoreProductsClient() {
   const url = process.env["SUPABASE_URL"];
@@ -33,59 +35,6 @@ function createStoreProductsClient() {
   });
 }
 
-async function resolveProductImageUrls(
-  client: ReturnType<typeof createStoreProductsClient>,
-  references: string[],
-): Promise<Map<string, string>> {
-  const resolved = new Map<string, string>();
-  const missing: string[] = [];
-  const now = Date.now();
-
-  for (const reference of [...new Set(references.filter(Boolean))]) {
-    if (/^https?:\/\//i.test(reference)) {
-      resolved.set(reference, reference);
-      continue;
-    }
-
-    const cached = signedProductImageCache.get(reference);
-    if (cached && cached.expiresAt > now + 60_000) {
-      resolved.set(reference, cached.url);
-    } else {
-      missing.push(reference);
-    }
-  }
-
-  if (missing.length > 0) {
-    const { data, error } = await client.storage
-      .from("product-images")
-      .createSignedUrls(missing, SIGNED_URL_TTL_SECONDS);
-
-    if (error) {
-      console.error("product image signing failed:", error.message);
-    } else {
-      for (const item of data ?? []) {
-        if (!item.signedUrl) {
-          console.error("product image signing failed:", item.path, item.error);
-          continue;
-        }
-        resolved.set(item.path, item.signedUrl);
-        signedProductImageCache.set(item.path, {
-          url: item.signedUrl,
-          expiresAt: now + SIGNED_URL_REUSE_MS,
-        });
-      }
-    }
-  }
-
-  // Keep the process-local cache bounded in long-lived runtimes.
-  if (signedProductImageCache.size > 1_000) {
-    for (const [path, entry] of signedProductImageCache) {
-      if (entry.expiresAt <= now) signedProductImageCache.delete(path);
-    }
-  }
-
-  return resolved;
-}
 
 /** Public storefront list: only sign cover images; gallery files are signed on product detail pages. */
 export const listStoreProducts = createServerFn({ method: "GET" }).handler(async () => {
@@ -100,15 +49,11 @@ export const listStoreProducts = createServerFn({ method: "GET" }).handler(async
   if (error) throw error;
 
   const rows = data ?? [];
-  const coverReferences = rows
-    .map((row) => row.image_url)
-    .filter((reference): reference is string => typeof reference === "string" && reference.length > 0);
-  const urls = await resolveProductImageUrls(client, coverReferences);
 
   return rows.map((row) => ({
     ...row,
-    image_url: urls.get(row.image_url) ?? row.image_url,
-    // Do not sign/download every gallery image for every product in the homepage listing.
+    image_url: resolveProductImageUrl(client, row.image_url),
+    // Gallery paths are resolved only on product detail pages.
     gallery_urls: [],
   })).map(mapProductRow);
 });
@@ -132,7 +77,5 @@ export const getStoreProductGallery = createServerFn({ method: "GET" })
       ? row.gallery_urls.filter((value): value is string => typeof value === "string" && value.length > 0)
       : [];
     const references = [...new Set([row.image_url, ...gallery].filter((value): value is string => typeof value === "string" && value.length > 0))];
-    const urls = await resolveProductImageUrls(client, references);
-
-    return references.map((reference) => urls.get(reference) ?? "").filter(Boolean);
+    return references.map((reference) => resolveProductImageUrl(client, reference)).filter(Boolean);
   });
