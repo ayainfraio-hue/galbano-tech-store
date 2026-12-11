@@ -50,9 +50,11 @@ function ProductsPage() {
       // getPublicUrl only constructs the URL locally; it does not call Storage.
       return rows.map((product) => ({
         ...product,
-        displayImage: /^https?:\/\//i.test(product.image_url)
-          ? product.image_url
-          : supabase.storage.from("product-images").getPublicUrl(product.image_url).data.publicUrl,
+        displayImage: !product.image_url
+          ? ""
+          : /^https?:\/\//i.test(product.image_url)
+            ? product.image_url
+            : supabase.storage.from("product-images").getPublicUrl(product.image_url).data.publicUrl,
       }));
     },
   });
