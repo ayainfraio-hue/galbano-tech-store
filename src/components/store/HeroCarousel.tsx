@@ -21,6 +21,9 @@ export function HeroCarousel() {
             <p className="mt-4 max-w-md text-base font-medium leading-relaxed text-white/90 drop-shadow sm:text-xl">
               Os melhores produtos você encontra aqui.
             </p>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-[#d6b66a]/95 drop-shadow sm:text-base">
+              Você pode começar pelo site ou nos visitar pessoalmente — nossa loja física está de portas abertas para você.
+            </p>
           </div>
         </div>
       </div>
