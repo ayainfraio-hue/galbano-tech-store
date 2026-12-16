@@ -22,7 +22,7 @@ export function CustomerGallery() {
       <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 py-3 sm:mx-0 sm:px-0">
         {items.map((item) => (
           <button key={item.id} type="button" onClick={() => setSelected(item)} className="group w-64 shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-panel text-left transition hover:-translate-y-1 hover:border-gold sm:w-72">
-            <img src={item.image_url} alt={`Depoimento de ${item.customer_name}`} loading="lazy" className="h-56 w-full object-cover transition duration-500 group-hover:scale-[1.02]" />
+            <img src={item.image_url} alt={`Depoimento de ${item.customer_name}`} loading="lazy" className="aspect-[4/5] w-full bg-neutral-950 object-contain" />
             <div className="p-4">
               <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">“{item.message}”</p>
               <p className="mt-3 text-xs font-bold uppercase tracking-wider text-gold">{item.customer_name}</p>
@@ -39,7 +39,7 @@ export function CustomerGallery() {
               <DialogTitle>{selected.customer_name}</DialogTitle>
               <DialogDescription>Experiência de cliente Gálbano Tech</DialogDescription>
             </DialogHeader>
-            <img src={selected.image_url} alt={`Depoimento de ${selected.customer_name}`} loading="lazy" decoding="async" className="max-h-[55vh] w-full rounded-xl object-contain" />
+            <img src={selected.image_url} alt={`Depoimento de ${selected.customer_name}`} loading="lazy" decoding="async" className="mx-auto aspect-[4/5] max-h-[65vh] w-full rounded-xl bg-neutral-950 object-contain" />
             <blockquote className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">“{selected.message}”</blockquote>
           </>}
         </DialogContent>
