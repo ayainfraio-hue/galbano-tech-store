@@ -37,7 +37,8 @@ export const Route = createFileRoute("/")({
 function Index() {
   // Render the storefront shell and hero immediately; product data can hydrate in the background.
   // Suspending the whole route here briefly exposed the root footer before the homepage mounted.
-  const products = useProductsMaybe() ?? [];
+  const { data: productsData, isError: productsError } = useProductsMaybe();
+  const products = productsData ?? [];
   const offers = productsByTag(products, "oferta")
     .slice()
     .sort((a, b) => (b.oldPrice ?? b.price) - b.price - ((a.oldPrice ?? a.price) - a.price));
@@ -48,6 +49,12 @@ function Index() {
     <div className="space-y-14 pb-6 sm:space-y-20">
       <HeroCarousel />
       <CategoryStrip />
+
+      {productsError && (
+        <p role="status" className="container-store -mb-8 rounded-xl border border-border bg-panel px-4 py-3 text-sm text-muted-foreground">
+          Não foi possível carregar os produtos agora. Tente novamente em instantes.
+        </p>
+      )}
 
       <section className="container-store">
         <SectionTitle eyebrow="Black November" title="Melhores ofertas" />
