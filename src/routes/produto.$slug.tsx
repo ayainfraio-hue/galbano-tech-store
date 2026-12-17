@@ -12,14 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheckoutDialog } from "@/components/store/CheckoutDialog";
 import { getCategory, getProduct } from "@/data/catalog";
-import { productsQueryOptions, useProducts } from "@/lib/products";
-import { getStoreProductGallery } from "@/lib/products.functions";
+import { useProductsMaybe } from "@/lib/products";
+import { getStoreProductBySlug, getStoreProductGallery } from "@/lib/products.functions";
 import { discountPercent, formatBRL } from "@/lib/pricing";
 
 export const Route = createFileRoute("/produto/$slug")({
   loader: async ({ params, context }) => {
-    const products = await context.queryClient.ensureQueryData(productsQueryOptions);
-    const product = getProduct(products, params.slug);
+    const product = await getStoreProductBySlug({ data: { slug: params.slug } });
     if (!product) throw notFound();
     const images = await getStoreProductGallery({ data: { slug: params.slug } });
     return {
@@ -59,10 +58,17 @@ export const Route = createFileRoute("/produto/$slug")({
 
 function ProductPage() {
   const { product: loaded } = Route.useLoaderData();
-  const products = useProducts();
+  const { data: productsData } = useProductsMaybe();
+  const products = productsData ?? [];
   const currentProduct = getProduct(products, loaded.slug) ?? loaded;
-  // Keep the gallery resolved by the detail loader; the shared listing query only carries cover images.
-  const product = { ...currentProduct, image: loaded.image, images: loaded.images };
+  // Keep full detail text/specifications and the gallery from the slug-specific loader.
+  const product = {
+    ...currentProduct,
+    description: loaded.description,
+    specs: loaded.specs,
+    image: loaded.image,
+    images: loaded.images,
+  };
   const [qty, setQty] = useState(1);
   const [activeImage, setActiveImage] = useState(product.image);
   useEffect(() => setActiveImage(product.image), [product.image]);
