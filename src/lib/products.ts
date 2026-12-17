@@ -17,5 +17,5 @@ export function useProducts() {
 
 /** Versão sem suspense, para provedores que montam antes dos dados. */
 export function useProductsMaybe() {
-  return useQuery(productsQueryOptions).data;
+  return useQuery(productsQueryOptions);
 }
