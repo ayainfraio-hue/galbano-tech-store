@@ -15,7 +15,12 @@ export function useProducts() {
   return useSuspenseQuery(productsQueryOptions).data;
 }
 
-/** Versão sem suspense, para provedores que montam antes dos dados. */
+/** Versão sem suspense, mantendo o contrato Product[] | undefined. */
 export function useProductsMaybe() {
+  return useQuery(productsQueryOptions).data;
+}
+
+/** Estado completo da consulta, para telas que precisam exibir erros de carregamento. */
+export function useProductsQueryState() {
   return useQuery(productsQueryOptions);
 }
