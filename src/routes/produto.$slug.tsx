@@ -17,7 +17,7 @@ import { getStoreProductBySlug, getStoreProductGallery } from "@/lib/products.fu
 import { discountPercent, formatBRL } from "@/lib/pricing";
 
 export const Route = createFileRoute("/produto/$slug")({
-  loader: async ({ params, context }) => {
+  loader: async ({ params }) => {
     const product = await getStoreProductBySlug({ data: { slug: params.slug } });
     if (!product) throw notFound();
     const images = await getStoreProductGallery({ data: { slug: params.slug } });
