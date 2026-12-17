@@ -58,8 +58,7 @@ export const Route = createFileRoute("/produto/$slug")({
 
 function ProductPage() {
   const { product: loaded } = Route.useLoaderData();
-  const { data: productsData } = useProductsMaybe();
-  const products = productsData ?? [];
+  const products = useProductsMaybe() ?? [];
   const currentProduct = getProduct(products, loaded.slug) ?? loaded;
   // Keep full detail text/specifications and the gallery from the slug-specific loader.
   const product = {
