@@ -11,7 +11,7 @@ import { ProductCarousel } from "@/components/store/ProductCarousel";
 import { PromoGrid } from "@/components/store/PromoGrid";
 import { SectionTitle } from "@/components/store/SectionTitle";
 import { productsByTag } from "@/data/catalog";
-import { useProductsMaybe } from "@/lib/products";
+import { useProductsQueryState } from "@/lib/products";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   // Render the storefront shell and hero immediately; product data can hydrate in the background.
   // Suspending the whole route here briefly exposed the root footer before the homepage mounted.
-  const { data: productsData, isError: productsError } = useProductsMaybe();
+  const { data: productsData, isError: productsError } = useProductsQueryState();
   const products = productsData ?? [];
   const offers = productsByTag(products, "oferta")
     .slice()
