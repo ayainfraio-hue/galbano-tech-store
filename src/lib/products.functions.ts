@@ -41,7 +41,7 @@ export const listStoreProducts = createServerFn({ method: "GET" }).handler(async
   const client = createStoreProductsClient();
   const { data, error } = await client
     .from("products")
-    .select("id,slug,name,brand,sku,category,image_url,price,old_price,rating,rating_count,badge,tags,short_description,description,specs,stock,active,sort_order")
+    .select("id,slug,name,brand,sku,category,image_url,price,old_price,rating,rating_count,badge,tags,short_description,stock,active,sort_order")
     .eq("active", true)
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
@@ -57,6 +57,28 @@ export const listStoreProducts = createServerFn({ method: "GET" }).handler(async
     gallery_urls: [],
   })).map(mapProductRow);
 });
+
+/** Load the complete text/specifications only for the product detail page. */
+export const getStoreProductBySlug = createServerFn({ method: "GET" })
+  .validator(z.object({ slug: z.string().trim().min(1).max(160) }))
+  .handler(async ({ data }) => {
+    const client = createStoreProductsClient();
+    const { data: row, error } = await client
+      .from("products")
+      .select("id,slug,name,brand,sku,category,image_url,price,old_price,rating,rating_count,badge,tags,short_description,description,specs,stock,active,sort_order")
+      .eq("slug", data.slug)
+      .eq("active", true)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!row) return null;
+
+    return mapProductRow({
+      ...row,
+      image_url: resolveProductImageUrl(client, row.image_url),
+      gallery_urls: [],
+    });
+  });
 
 /** Sign only the selected product gallery when a customer opens its detail page. */
 export const getStoreProductGallery = createServerFn({ method: "GET" })
